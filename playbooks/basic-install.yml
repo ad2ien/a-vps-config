@@ -1,6 +1,0 @@
----
-- name: Install and configure VPS
-  hosts: xxx.xx
-  become: yes
-  roles:
-    - 00_basic-install
