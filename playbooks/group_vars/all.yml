@@ -2,3 +2,5 @@
 app_path: /srv
 traefik_network: traefik_net
 domain: xxx.xx
+
+nexcloud_sub_domain: nextcloud
