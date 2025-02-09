@@ -4,3 +4,4 @@ traefik_network: traefik_net
 domain: xxx.xx
 
 nexcloud_sub_domain: nextcloud
+wireguard_sub_domain: wireguard
