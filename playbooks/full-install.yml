@@ -1,7 +1,7 @@
 ---
 - name: Install and configure VPS
   hosts: xxx.xx
-  become: yes
+  become: true
   vars_files:
     - group_vars/all.yml
     - group_vars/private.yml
