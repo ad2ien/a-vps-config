@@ -33,9 +33,6 @@ entryPoints:
 
   websecure:
     address: :443
-    http:
-      tls:
-        certResolver: default
 
   metrics:
     address: ":8080"
@@ -50,6 +47,24 @@ certificatesResolvers:
         # used during the challenge
         entryPoint: web
       tlschallenge: true
+
+  letsencrypt-dns:
+    acme:
+      email: {{ admin_email }}
+      storage: /etc/traefik/certs/acme-dns.json
+      dnsChallenge:
+        provider: cloudflare
+        resolvers:
+          - "1.1.1.1:53"
+          - "8.8.8.8:53"
+
+  letsencrypt-staging:
+    acme:
+      email: {{ admin_email }}
+      caserver: https://acme-staging-v02.api.letsencrypt.org/directory
+      storage: /etc/traefik/certs/acme-staging.json
+      httpChallenge:
+        entryPoint: web
 
 ################################################################
 # Traefik logs configuration
@@ -172,6 +187,9 @@ providers:
     # Default: true
     #
     exposedByDefault: false
+  file:
+    filename: /etc/traefik/dynamic.yml
+    watch: true
 
 metrics:
   prometheus:
