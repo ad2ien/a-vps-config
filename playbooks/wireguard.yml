@@ -12,10 +12,6 @@
     wireguard_client_subnet: "{{ wireguard_subnet_prefix }}.0/24"
     wireguard_server_address: "{{ wireguard_subnet_prefix }}.1/24"
     wireguard_client_ip_prefix: "{{ wireguard_subnet_prefix }}."
-    # The live server also carries this IPv6 address on wg0. Kept so an Ansible
-    # run matches the deployed state (see wireguard-issue.md: it is currently
-    # duplicated on ens3 and not functional end-to-end).
-    wireguard_server_address_v6: "2001:41d0:401:3000::5845/64"
     # NAT must leave via the default-route interface, not a hardcoded name.
     wireguard_egress_iface: "{{ ansible_default_ipv4.interface }}"
   tasks:
@@ -146,7 +142,7 @@
         block: |
           [Interface]
           PrivateKey = {{ wg_server_private }}
-          Address = {{ wireguard_server_address }} {{ wireguard_server_address_v6 }}
+          Address = {{ wireguard_server_address }}
           ListenPort = 51821
         marker: "# {mark} INTERFACE MANAGED BY ANSIBLE"
         create: yes
