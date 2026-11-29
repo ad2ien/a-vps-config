@@ -6,6 +6,18 @@
   hosts: master
   become: true
   tags: wireguard
+  vars:
+    # Single source of truth for the tunnel IPv4 addressing.
+    wireguard_subnet_prefix: "10.13.13"
+    wireguard_client_subnet: "{{ wireguard_subnet_prefix }}.0/24"
+    wireguard_server_address: "{{ wireguard_subnet_prefix }}.1/24"
+    wireguard_client_ip_prefix: "{{ wireguard_subnet_prefix }}."
+    # The live server also carries this IPv6 address on wg0. Kept so an Ansible
+    # run matches the deployed state (see wireguard-issue.md: it is currently
+    # duplicated on ens3 and not functional end-to-end).
+    wireguard_server_address_v6: "2001:41d0:401:3000::5845/64"
+    # NAT must leave via the default-route interface, not a hardcoded name.
+    wireguard_egress_iface: "{{ ansible_default_ipv4.interface }}"
   tasks:
     - name: Install WireGuard
       ansible.builtin.apt:
@@ -94,7 +106,7 @@
       assert:
         that:
           - used_octets | max < 254
-        fail_msg: "No free 10.13.13.x address left; remove stale peers from wg0.conf or extend the subnet."
+        fail_msg: "No free {{ wireguard_subnet_prefix }}.x address left; remove stale peers from wg0.conf or extend the subnet."
         quiet: true
       vars:
         used_octets: >-
@@ -119,12 +131,14 @@
                | map(attribute=1) | list) + [1]) | max
              + fresh_so_far + 1 }}
         client_ip: >-
-          {{ '10.13.13.' ~ (wg_existing_peer_ips[client_pubkey] | default(next_octet) | string) }}
+          {{ wireguard_client_ip_prefix ~ (wg_existing_peer_ips[client_pubkey] | default(next_octet) | string) }}
 
     - name: Set server facts
       set_fact:
         wg_server_private: "{% if wg_config.stat.exists %}{{ existing_server_private.stdout }}{% else %}{{ server_private_key.stdout }}{% endif %}"
         wg_server_public: "{{ server_public_key.stdout }}"
+        # Shared with the client play so the tunnel subnet has one source.
+        wg_client_subnet: "{{ wireguard_client_subnet }}"
 
     - name: Create WireGuard [Interface] section
       blockinfile:
@@ -132,11 +146,12 @@
         block: |
           [Interface]
           PrivateKey = {{ wg_server_private }}
-          Address = 10.13.13.1/24
+          Address = {{ wireguard_server_address }} {{ wireguard_server_address_v6 }}
           ListenPort = 51821
         marker: "# {mark} INTERFACE MANAGED BY ANSIBLE"
         create: yes
         mode: "0600"
+      notify: restart wireguard
 
     - name: Add client peers to WireGuard config
       blockinfile:
@@ -147,18 +162,39 @@
           AllowedIPs = {{ wg_client_ips[item.0] }}/32
         marker: "# {mark} {{ item.0 }} PEER MANAGED BY ANSIBLE"
       loop: "{{ groups['private_network_node'] | zip(client_public_keys.results) | list }}"
+      notify: restart wireguard
 
-    # - name: "Add nft rule : sudo nft add rule ip nat POSTROUTING ip saddr 10.13.13.0/24 oifname eth0 masquerade"
-    #   nftables:
-    #     tables:
-    #       example:
-    #         chains:
-    #           translate:
-    #             hook: 'postrouting'
-    #             type: 'nat'
-    #             policy: 'accept'
-    #             rules:
-    #               - {'src': '10.13.13.0/24', oif: '{{ network_interface }}', masquerade: true}
+    # NAT the tunnel subnet when it egresses the public interface, otherwise
+    # full-tunnel clients send packets with a private source and never get a
+    # reply. Managed in ufw's before.rules (not a PostUp iptables rule) so a
+    # later `ufw reload` does not wipe it.
+    - name: Enable IPv4 forwarding
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: "1"
+        sysctl_file: /etc/sysctl.d/99-wireguard.conf
+        reload: true
+
+    - name: Add WireGuard NAT to ufw before.rules
+      ansible.builtin.blockinfile:
+        path: /etc/ufw/before.rules
+        insertbefore: '^\*filter'
+        marker: "# {mark} WIREGUARD NAT MANAGED BY ANSIBLE"
+        block: |
+          *nat
+          :POSTROUTING ACCEPT [0:0]
+          -A POSTROUTING -s {{ wireguard_client_subnet }} -o {{ wireguard_egress_iface }} -j MASQUERADE
+          COMMIT
+      notify: reload ufw
+
+    # NAT rewrites the address; this rule lets the packet pass the FORWARD chain.
+    # ufw's default forward policy is DROP, and it is not implied by NAT.
+    - name: Allow forwarding from the tunnel to the egress interface
+      community.general.ufw:
+        route: true
+        rule: allow
+        interface_in: wg0
+        interface_out: "{{ wireguard_egress_iface }}"
 
     - name: Enable and start WireGuard
       systemd:
@@ -166,10 +202,24 @@
         enabled: true
         state: started
 
+  handlers:
+    - name: restart wireguard
+      systemd:
+        name: wg-quick@wg0
+        state: restarted
+
+    - name: reload ufw
+      community.general.ufw:
+        state: reloaded
+
 - name: Configure WireGuard client on private nodes
   hosts: private_network_node
   become: true
   tags: wireguard
+  vars:
+    # Split tunnel by default: only the private subnet goes through the tunnel.
+    # Override per host (host_vars) with "0.0.0.0/0" to route all IPv4 traffic.
+    wireguard_client_allowed_ips: "{{ hostvars[groups['master'][0]].wg_client_subnet }}"
   tasks:
     - name: Install WireGuard
       ansible.builtin.apt:
@@ -194,6 +244,7 @@
         marker: "# {mark} INTERFACE MANAGED BY ANSIBLE"
         create: yes
         mode: "0600"
+      notify: restart wireguard
 
     - name: Add server peer to client WireGuard config
       blockinfile:
@@ -202,12 +253,19 @@
           [Peer]
           PublicKey = {{ hostvars[groups['master'][0]].wg_server_public }}
           Endpoint = {{ hostvars[groups['master'][0]].ansible_host }}:51821
-          AllowedIPs = 10.13.13.0/24
+          AllowedIPs = {{ wireguard_client_allowed_ips }}
           PersistentKeepalive = 25
         marker: "# {mark} SERVER PEER MANAGED BY ANSIBLE"
+      notify: restart wireguard
 
     - name: Enable and start WireGuard
       systemd:
         name: wg-quick@wg0
         enabled: true
         state: started
+
+  handlers:
+    - name: restart wireguard
+      systemd:
+        name: wg-quick@wg0
+        state: restarted
