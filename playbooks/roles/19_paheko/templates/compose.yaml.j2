@@ -18,9 +18,8 @@ services:
       - "traefik.http.routers.paheko-{{ tenant }}.middlewares=crowdsec@docker"
 
 volumes:
-  "db":
-  "pahekodata":
-  "plugins":
+  pahekodata:
+  plugins:
 
 networks:
   default:
