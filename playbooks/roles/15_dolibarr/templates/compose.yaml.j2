@@ -1,5 +1,5 @@
 x-dolibarr: &dolibarr
-  image: dolibarr/dolibarr:24.0.2
+  image: dolibarr/dolibarr:24.0.4
   volumes:
     - custom:/var/www/html/custom
     - documents:/var/www/documents
@@ -9,7 +9,7 @@ x-dolibarr: &dolibarr
 name: {{ tenant }}-dolibarr
 services:
   mariadb:
-    image: mariadb:12.2-ubi
+    image: mariadb:12.3-ubi
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
