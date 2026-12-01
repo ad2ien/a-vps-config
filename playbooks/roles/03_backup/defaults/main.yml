@@ -1,0 +1,5 @@
+---
+pg_dump_dir: "{{ app_path }}/pg-dumps"
+pg_dump_keep_previous: 1
+pg_dump_timeout: 1800
+pg_dump_skip: []

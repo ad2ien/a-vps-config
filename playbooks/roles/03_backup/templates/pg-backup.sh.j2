@@ -1,0 +1,91 @@
+#!/bin/bash
+# Run from root cron at 01:00: one archive per database of every running postgres container.
+set -uo pipefail
+
+DUMP_DIR="{{ pg_dump_dir }}"
+KEEP_PREVIOUS={{ pg_dump_keep_previous }}
+TIMEOUT={{ pg_dump_timeout }}
+SKIP="{{ pg_dump_skip | join(' ') }}"
+LOG=/var/log/pg-backup.log
+STAMP=$(date -u +%Y-%m-%dT%H%M%S)
+
+ok=0
+bytes=0
+failed=""
+
+log() { echo "pg-backup: $*" >>"$LOG"; }
+mark_failed() { failed="${failed:+$failed,}$1:$2"; }
+
+if ! mkdir -p "$DUMP_DIR" || ! chmod 700 "$DUMP_DIR"; then
+  log "status=failed dbs=0 bytes=0 failed=dump-dir-unwritable"
+  exit 1
+fi
+
+mapfile -t containers < <(docker ps -q)
+for cid in "${containers[@]}"; do
+  image=$(docker inspect -f '{% raw %}{{ .Config.Image }}{% endraw %}' "$cid" 2>/dev/null) || continue
+  case "$image" in
+    postgres:*) ;;
+    *) continue ;;
+  esac
+
+  project=$(docker inspect -f '{% raw %}{{ index .Config.Labels "com.docker.compose.project" }}{% endraw %}' "$cid" 2>/dev/null)
+  [ -n "$project" ] || project="container-${cid:0:12}"
+
+  case " $SKIP " in
+    *" $project "*) log "skip=$project"; continue ;;
+  esac
+
+  user=$(docker exec "$cid" sh -c 'printf %s "${POSTGRES_USER:-postgres}"' 2>/dev/null)
+  [ -n "$user" ] || user=postgres
+
+  if ! dbs=$(docker exec "$cid" psql -U "$user" -d postgres -Atc "select datname from pg_database where not datistemplate and datname <> 'postgres'" 2>>"$LOG"); then
+    mark_failed "$project" list
+    continue
+  fi
+  if [ -z "$dbs" ]; then
+    log "skip=$project reason=no-database"
+    continue
+  fi
+
+  for db in $dbs; do
+    safe=$(printf %s "$db" | tr -c 'A-Za-z0-9_.-' '_')
+    path="$DUMP_DIR/${project}__${safe}"
+    part="$path.dump.part"
+
+    if ! timeout "$TIMEOUT" docker exec "$cid" pg_dump -U "$user" -Fc "$db" >"$part" 2>>"$LOG"; then
+      # killing the docker exec client leaves pg_dump running inside the container
+      docker exec "$cid" pkill -f "pg_dump -U $user -Fc $db" 2>/dev/null
+      rm -f "$part"
+      mark_failed "$project.$safe" dump
+      continue
+    fi
+
+    if ! docker run --rm -v "$DUMP_DIR":/d --entrypoint pg_restore "$image" -l "/d/$(basename "$part")" >/dev/null 2>>"$LOG"; then
+      rm -f "$part"
+      mark_failed "$project.$safe" verify
+      continue
+    fi
+
+    final="${path}__${STAMP}.dump"
+    mv "$part" "$final"
+    chmod 600 "$final"
+    bytes=$(( bytes + $(stat -c %s "$final") ))
+    ok=$(( ok + 1 ))
+
+    # ls -1t lists the newest first, so line 1 is this run and the next KEEP_PREVIOUS are the retained ones
+    ls -1t "$path"__*.dump 2>/dev/null | tail -n +$(( KEEP_PREVIOUS + 2 )) | while read -r old; do
+      rm -f "$old"
+    done
+  done
+done
+
+if [ -n "$failed" ]; then
+  log "status=failed dbs=$ok bytes=$bytes failed=$failed"
+  exit 1
+fi
+if [ "$ok" -eq 0 ]; then
+  log "status=failed dbs=0 bytes=0 failed=nothing-dumped"
+  exit 1
+fi
+log "status=ok dbs=$ok bytes=$bytes"
