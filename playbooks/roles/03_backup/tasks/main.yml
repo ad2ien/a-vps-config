@@ -14,6 +14,7 @@
   loop:
     - backup-logger.sh
     - restic.sh
+    - pg-restore.sh
 
 - name: Template postgres dump script
   template:
@@ -21,6 +22,7 @@
     dest: "{{ app_path }}/backup/pg-backup.sh"
     mode: "0755"
     owner: "{{ ansible_user }}"
+
 
 - name: Copy backup template files to backup
   template:
