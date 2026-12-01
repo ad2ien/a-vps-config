@@ -40,27 +40,36 @@ the empty `postgres` maintenance database are skipped.
 
 Defaults: `pg_dump_dir`, `pg_dump_keep_previous`, `pg_dump_timeout`, `pg_dump_skip` (project names).
 
-Restore into a container of the dump's major version or newer, after recreating the database the way the
-stack does — an archive holds every schema of one database, but neither `CREATE DATABASE` (encoding,
-locale) nor cluster roles, which come from `POSTGRES_USER` at init.
+## Restore one database
 
-## List Snapshots
+Copy `pg-restore.sh` and the dump into the compose project directory, then run it there so
+`docker compose` uses that directory's `.env` and compose file:
+
+```bash
+./pg-restore.sh <postgres-service> <database> <db-user> <dump-file>
+```
+
+All four arguments are required. The script verifies the archive, drops and recreates the database
+as `db-user` (killing existing connections), then runs `pg_restore --no-owner --no-privileges`.
+Use a PostgreSQL container of the dump's major version or newer.
+
+## List snapshots
 
 ```bash
 ./restic.sh stack snapshots
 ```
 
-## List Snapshots files
+## List snapshot files
 
 ```bash
-./restic.sh stack ls --long SNAPHOT_ID
+./restic.sh stack ls --long SNAPSHOT_ID
 ```
 
-## Restore
+## Restore a volume
 
-- Make sur to have all the input before doing anything <https://restic.readthedocs.io/en/stable/050_restore.html>
-- Edit restic-restore service depending on what you want to restore. Ex:
+Check the inputs first: <https://restic.readthedocs.io/en/stable/050_restore.html>
+Then adjust the restic-restore service or run:
 
 ```bash
-./restic.sh volume restore --include /backup-repo/VOLUME/_data/config --target / SNAPHOT_ID
+./restic.sh volume restore --include /backup-repo/VOLUME/_data/config --target / SNAPSHOT_ID
 ```
