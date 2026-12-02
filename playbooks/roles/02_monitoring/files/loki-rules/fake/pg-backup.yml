@@ -1,0 +1,37 @@
+# Loki ruler rules for the nightly postgres dumps.
+# pg-backup.sh appends one `pg-backup: status=...` line to /var/log/pg-backup.log,
+# which Alloy ships as job="varlogs".
+groups:
+  - name: pg-backup
+    interval: 1m
+    rules:
+      - alert: PgBackupDone
+        expr: |
+          sum(count_over_time({job="varlogs"} |= `pg-backup: status=ok` [10m])) > 0
+        labels:
+          severity: info
+        annotations:
+          summary: "PostgreSQL dumps completed"
+          description: "Every running postgres container was dumped and verified, see /var/log/pg-backup.log."
+
+      - alert: PgBackupFailed
+        expr: |
+          sum(count_over_time({job="varlogs"} |= `pg-backup: status=failed` [10m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "PostgreSQL dump failed"
+          description: "At least one database is not backed up, see the failed= list in /var/log/pg-backup.log."
+
+  # Separate group: a 26h range query every minute is wasted work.
+  - name: pg-backup-stale
+    interval: 1h
+    rules:
+      - alert: PgBackupStale
+        expr: |
+          absent_over_time({job="varlogs"} |= `pg-backup: status=` [26h])
+        labels:
+          severity: warning
+        annotations:
+          summary: "No PostgreSQL dump reported in 26h"
+          description: "pg-backup.sh has not run at all: check the cron entry and the docker daemon."

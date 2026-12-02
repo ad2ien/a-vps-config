@@ -14,6 +14,15 @@
   loop:
     - backup-logger.sh
     - restic.sh
+    - pg-restore.sh
+
+- name: Template postgres dump script
+  template:
+    src: pg-backup.sh.j2
+    dest: "{{ app_path }}/backup/pg-backup.sh"
+    mode: "0755"
+    owner: "{{ ansible_user }}"
+
 
 - name: Copy backup template files to backup
   template:
@@ -52,4 +61,12 @@
     minute: "30"
     hour: "4"
     job: "cd {{ app_path }}/backup && bash backup-logger.sh"
+    user: root
+
+- name: Schedule pg-backup.sh to run at 1:00 AM
+  ansible.builtin.cron:
+    name: "Run postgres dumps"
+    minute: "0"
+    hour: "1"
+    job: "cd {{ app_path }}/backup && bash pg-backup.sh"
     user: root
