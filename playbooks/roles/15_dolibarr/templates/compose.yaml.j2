@@ -9,7 +9,7 @@ x-dolibarr: &dolibarr
 name: {{ tenant }}-dolibarr
 services:
   mariadb:
-    image: mariadb:12.3-ubi
+    image: mariadb:13.1-ubi
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}

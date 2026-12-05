@@ -8,7 +8,7 @@ x-superset: &superset
 name: {{ tenant }}-superset
 services:
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     volumes:
       - redis:/data
@@ -16,7 +16,7 @@ services:
       - internal
 
   db:
-    image: postgres:18.7-alpine3.24
+    image: postgres:19.0-alpine3.24
     env_file: .env
     restart: unless-stopped
     healthcheck:
