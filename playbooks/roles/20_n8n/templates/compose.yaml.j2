@@ -1,7 +1,7 @@
 name: {{ tenant }}-n8n
 services:
   postgres:
-    image: postgres:18.7-alpine3.24
+    image: postgres:19.0-alpine3.24
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_POSTGRESDB_USER}
@@ -18,7 +18,7 @@ services:
       retries: 5
 
   n8n:
-    image: n8nio/n8n:2.50.4
+    image: n8nio/n8n:3.5.3
     restart: unless-stopped
     env_file: .env
     volumes:
