@@ -728,7 +728,7 @@ const WWW_URL = 'https://{{ paheko_subdomain }}.{{ tenant }}.{{ domain }}/';
  * @var string|null
  */
 
-//const SMTP_HOST = null;
+const SMTP_HOST = '{{ smtp_host }}';
 
 /**
  * Port du serveur SMTP
@@ -740,7 +740,7 @@ const WWW_URL = 'https://{{ paheko_subdomain }}.{{ tenant }}.{{ domain }}/';
  * @var int|null
  */
 
-//const SMTP_PORT = 587;
+const SMTP_PORT = {{ smtp_port }};
 
 /**
  * Login utilisateur pour le server SMTP
@@ -751,7 +751,7 @@ const WWW_URL = 'https://{{ paheko_subdomain }}.{{ tenant }}.{{ domain }}/';
  * @var string|null
  */
 
-//const SMTP_USER = 'paheko@monserveur.com';
+const SMTP_USER = '{{ smtp_user }}';
 
 /**
  * Mot de passe pour le serveur SMTP
@@ -762,7 +762,7 @@ const WWW_URL = 'https://{{ paheko_subdomain }}.{{ tenant }}.{{ domain }}/';
  * @var string|null
  */
 
-//const SMTP_PASSWORD = 'abcd';
+const SMTP_PASSWORD = '{{ smtp_password }}';
 
 /**
  * Sécurité du serveur SMTP
@@ -843,7 +843,7 @@ const WWW_URL = 'https://{{ paheko_subdomain }}.{{ tenant }}.{{ domain }}/';
  * @var string|null
  */
 
-//const MAIL_SENDER = 'associations@monserveur.com';
+const MAIL_SENDER = '{{ sender_email }}';
 
 /**
  * Mot de passe pour l'accès à l'API permettant de gérer les mails d'erreur
