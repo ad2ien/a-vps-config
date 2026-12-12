@@ -1,7 +1,7 @@
 name: "{{ tenant }}-video"
 services:
   mediamtx:
-    image: bluenviron/mediamtx:1.21.4
+    image: bluenviron/mediamtx:1.22.1
     restart: unless-stopped
     volumes:
       - ./mediamtx.yml:/mediamtx.yml
