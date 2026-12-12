@@ -14,7 +14,7 @@ services:
       - internal
 
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     container_name: nextcloud_redis
     restart: unless-stopped
     hostname: nextcloud_redis
@@ -79,7 +79,7 @@ services:
       - traefik
 
   # onlyoffice-documentserver:
-  #   image: onlyoffice/documentserver:8.3.3
+  #   image: onlyoffice/documentserver:10.0.0
   #   restart: unless-stopped
   #   labels:
   #     - "traefik.enable=true"
