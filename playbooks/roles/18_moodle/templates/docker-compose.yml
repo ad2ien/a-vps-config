@@ -1,6 +1,6 @@
 services:
   moodle:
-    image: ad2ien/moodle:v5.2.2
+    image: ad2ien/moodle:v5.3.2
     depends_on:
       db:
         condition: service_healthy
@@ -22,14 +22,15 @@ services:
       - internal
 
   db:
-    image: postgres:18.7-alpine
+    image: postgres:19.0
     environment:
       POSTGRES_DB: ${DB_NAME}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASS}
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
     volumes:
-      - db:/var/lib/postgresql/18/docker
+      - db:/var/lib/postgresql
+    networks:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -d ${DB_NAME} -U ${DB_USER}"]
       interval: 10s
