@@ -1,14 +1,14 @@
 name: {{ tenant }}-n8n
 services:
   postgres:
-    image: postgres:18.7-alpine3.24
+    image: postgres:19.0
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_POSTGRESDB_USER}
       POSTGRES_PASSWORD: ${DB_POSTGRESDB_PASSWORD}
       POSTGRES_DB: ${DB_POSTGRESDB_DATABASE}
     volumes:
-      - db:/var/lib/postgresql/18/docker
+      - db-19:/var/lib/postgresql
     networks:
       - internal
     healthcheck:
@@ -18,7 +18,7 @@ services:
       retries: 5
 
   n8n:
-    image: n8nio/n8n:2.50.4
+    image: n8nio/n8n:3.5.6
     restart: unless-stopped
     env_file: .env
     volumes:
@@ -39,7 +39,7 @@ services:
         condition: service_healthy
 
 volumes:
-  db:
+  db-19:
   data:
 
 networks:
