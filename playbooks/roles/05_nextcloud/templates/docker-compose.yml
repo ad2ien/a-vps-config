@@ -1,13 +1,13 @@
 services:
   db-pg:
-    image: postgres:16.16
+    image: postgres:19.0
     environment:
       - POSTGRES_PASSWORD=${DB_PASSWORD}
       - POSTGRES_DB=nextcloud
       - POSTGRES_USER=nextcloud
     restart: always
     volumes:
-      - db-pg:/var/lib/postgresql/data
+      - db-pg-19:/var/lib/postgresql
     expose:
       - 5432
     networks:
@@ -24,7 +24,7 @@ services:
       - internal
 
   app:
-    image: nextcloud:35.0.3
+    image: nextcloud:35.0.4
     restart: unless-stopped
     links:
       - db-pg
@@ -96,7 +96,7 @@ services:
 
 volumes:
   nextcloud-2024:
-  db-pg:
+  db-pg-19:
 
 networks:
   internal:
