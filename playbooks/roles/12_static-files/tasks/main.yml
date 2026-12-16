@@ -24,6 +24,11 @@
     - .env.template
   register: static_files_config
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: /srv/static-files
+  when: static_files_config.changed
+
 - name: Stop stack
   community.docker.docker_compose_v2:
     project_src: /srv/static-files

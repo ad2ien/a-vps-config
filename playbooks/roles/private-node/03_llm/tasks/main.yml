@@ -49,6 +49,11 @@
     - compose.yaml.j2
     - .env.j2
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/llm"
+  when: config.changed
+
 - name: Stop Ollama if config changed
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/llm"

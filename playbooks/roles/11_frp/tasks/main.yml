@@ -28,6 +28,11 @@
     - "{{frps_port}}"
     - "{{frps_tcpmux_port}}"
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/frps"
+  when: frps_config.changed
+
 - name: Stop frps container
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/frps"

@@ -17,6 +17,11 @@
     - nginx.conf.j2
   register: redirect_config
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{  app_path }}/redirect"
+  when: redirect_config.changed
+
 - name: Stop redirect stack
   community.docker.docker_compose_v2:
     project_src: "{{  app_path }}/redirect"

@@ -16,6 +16,11 @@
     - crowdsec/appsec.yaml
   register: traefik_config
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/traefik"
+  when: traefik_config.changed
+
 - name: Stop Traefik
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/traefik"

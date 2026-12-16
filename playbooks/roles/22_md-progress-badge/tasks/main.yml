@@ -14,6 +14,11 @@
     - .env.j2
   register: mdprogressbadge_config
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/md-progress-badge"
+  when: mdprogressbadge_config.changed
+
 - name: Stop stack
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/md-progress-badge"

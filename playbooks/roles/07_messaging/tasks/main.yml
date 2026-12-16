@@ -15,6 +15,11 @@
     - element-config.json
   register: messaging_config
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/messaging"
+  when: messaging_config.changed
+
 - name: Stop stack if config changed
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/messaging"

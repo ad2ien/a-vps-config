@@ -57,6 +57,11 @@
     - 8322
     - 8554
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/mediamtx"
+  when: stack_config.changed or mediamtx_cert.changed
+
 - name: Stop containers
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/mediamtx"
