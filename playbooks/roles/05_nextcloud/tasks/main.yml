@@ -32,6 +32,11 @@
     - { port: 3478, protocol: "tcp" }
     - { port: 3478, protocol: "udp" }
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/nextcloud"
+  when: nextcloud_config.changed
+
 - name: Stop nextcloud
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/nextcloud"

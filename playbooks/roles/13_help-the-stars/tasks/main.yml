@@ -16,6 +16,11 @@
     - .env.j2
   register: help_the_stars_config
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/help-the-stars"
+  when: help_the_stars_config.changed
+
 - name: Stop stack
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/help-the-stars"

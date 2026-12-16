@@ -26,6 +26,11 @@
     - { port: 21118, protocol: "tcp" }
     - { port: 21119, protocol: "tcp" }
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: /srv/rustdesk
+  when: rustdesk_config.changed
+
 - name: Stop stack
   community.docker.docker_compose_v2:
     project_src: /srv/rustdesk

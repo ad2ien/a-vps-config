@@ -24,6 +24,11 @@
     cmd: files/setup.sh
   when: registry_folder.changed
 
+- name: Pull images
+  community.docker.docker_compose_v2_pull:
+    project_src: "{{ app_path }}/registry"
+  when: registry_config.changed
+
 - name: Stop registry stack
   community.docker.docker_compose_v2:
     project_src: "{{ app_path }}/registry"
