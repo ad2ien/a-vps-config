@@ -8,7 +8,7 @@ x-superset: &superset
 name: {{ tenant }}-superset
 services:
   redis:
-    image: redis:7.4-alpine
+    image: redis:8.12-alpine
     restart: unless-stopped
     volumes:
       - redis:/data
